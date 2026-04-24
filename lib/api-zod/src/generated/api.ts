@@ -14,3 +14,137 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List upcoming lunches
+ */
+export const ListLunchesQueryParams = zod.object({
+  cuisine: zod.coerce.string().optional(),
+  city: zod.coerce.string().optional(),
+});
+
+export const ListLunchesResponseItem = zod.object({
+  id: zod.number(),
+  hostName: zod.string(),
+  title: zod.string(),
+  restaurant: zod.string(),
+  cuisine: zod.string(),
+  city: zod.string(),
+  address: zod.string(),
+  scheduledAt: zod.coerce.date(),
+  maxParticipants: zod.number(),
+  notes: zod.string().nullable(),
+  participantCount: zod.number(),
+  createdAt: zod.coerce.date(),
+});
+export const ListLunchesResponse = zod.array(ListLunchesResponseItem);
+
+/**
+ * @summary Create a lunch invitation
+ */
+
+export const createLunchBodyMaxParticipantsMin = 2;
+export const createLunchBodyMaxParticipantsMax = 20;
+
+export const CreateLunchBody = zod.object({
+  hostName: zod.string().min(1),
+  title: zod.string().min(1),
+  restaurant: zod.string().min(1),
+  cuisine: zod.string().min(1),
+  city: zod.string().min(1),
+  address: zod.string().min(1),
+  scheduledAt: zod.coerce.date(),
+  maxParticipants: zod
+    .number()
+    .min(createLunchBodyMaxParticipantsMin)
+    .max(createLunchBodyMaxParticipantsMax),
+  notes: zod.string().nullish(),
+});
+
+/**
+ * @summary Aggregate stats for the dashboard
+ */
+export const GetLunchStatsResponse = zod.object({
+  upcomingCount: zod.number(),
+  totalParticipants: zod.number(),
+  openSeats: zod.number(),
+  popularCuisines: zod.array(
+    zod.object({
+      cuisine: zod.string(),
+      count: zod.number(),
+    }),
+  ),
+  nextLunch: zod.union([
+    zod.object({
+      id: zod.number(),
+      hostName: zod.string(),
+      title: zod.string(),
+      restaurant: zod.string(),
+      cuisine: zod.string(),
+      city: zod.string(),
+      address: zod.string(),
+      scheduledAt: zod.coerce.date(),
+      maxParticipants: zod.number(),
+      notes: zod.string().nullable(),
+      participantCount: zod.number(),
+      createdAt: zod.coerce.date(),
+    }),
+    zod.null(),
+  ]),
+});
+
+/**
+ * @summary Get a lunch with its participants
+ */
+export const GetLunchParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetLunchResponse = zod.object({
+  id: zod.number(),
+  hostName: zod.string(),
+  title: zod.string(),
+  restaurant: zod.string(),
+  cuisine: zod.string(),
+  city: zod.string(),
+  address: zod.string(),
+  scheduledAt: zod.coerce.date(),
+  maxParticipants: zod.number(),
+  notes: zod.string().nullable(),
+  participantCount: zod.number(),
+  createdAt: zod.coerce.date(),
+  participants: zod.array(
+    zod.object({
+      id: zod.number(),
+      lunchId: zod.number(),
+      name: zod.string(),
+      joinedAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Cancel a lunch invitation
+ */
+export const DeleteLunchParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Join a lunch
+ */
+export const JoinLunchParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const JoinLunchBody = zod.object({
+  name: zod.string().min(1),
+});
+
+/**
+ * @summary Leave a lunch
+ */
+export const LeaveLunchParams = zod.object({
+  id: zod.coerce.number(),
+  participantId: zod.coerce.number(),
+});

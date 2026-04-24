@@ -5,18 +5,31 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  CreateLunchInput,
+  ErrorResponse,
+  HealthStatus,
+  JoinLunchInput,
+  ListLunchesParams,
+  Lunch,
+  LunchDetail,
+  LunchStats,
+  Participant,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +112,599 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List upcoming lunches
+ */
+export const getListLunchesUrl = (params?: ListLunchesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/lunches?${stringifiedParams}`
+    : `/api/lunches`;
+};
+
+export const listLunches = async (
+  params?: ListLunchesParams,
+  options?: RequestInit,
+): Promise<Lunch[]> => {
+  return customFetch<Lunch[]>(getListLunchesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListLunchesQueryKey = (params?: ListLunchesParams) => {
+  return [`/api/lunches`, ...(params ? [params] : [])] as const;
+};
+
+export const getListLunchesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listLunches>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListLunchesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listLunches>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListLunchesQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listLunches>>> = ({
+    signal,
+  }) => listLunches(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listLunches>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListLunchesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listLunches>>
+>;
+export type ListLunchesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List upcoming lunches
+ */
+
+export function useListLunches<
+  TData = Awaited<ReturnType<typeof listLunches>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListLunchesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listLunches>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListLunchesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a lunch invitation
+ */
+export const getCreateLunchUrl = () => {
+  return `/api/lunches`;
+};
+
+export const createLunch = async (
+  createLunchInput: CreateLunchInput,
+  options?: RequestInit,
+): Promise<Lunch> => {
+  return customFetch<Lunch>(getCreateLunchUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createLunchInput),
+  });
+};
+
+export const getCreateLunchMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createLunch>>,
+    TError,
+    { data: BodyType<CreateLunchInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createLunch>>,
+  TError,
+  { data: BodyType<CreateLunchInput> },
+  TContext
+> => {
+  const mutationKey = ["createLunch"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createLunch>>,
+    { data: BodyType<CreateLunchInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createLunch(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateLunchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createLunch>>
+>;
+export type CreateLunchMutationBody = BodyType<CreateLunchInput>;
+export type CreateLunchMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a lunch invitation
+ */
+export const useCreateLunch = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createLunch>>,
+    TError,
+    { data: BodyType<CreateLunchInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createLunch>>,
+  TError,
+  { data: BodyType<CreateLunchInput> },
+  TContext
+> => {
+  return useMutation(getCreateLunchMutationOptions(options));
+};
+
+/**
+ * @summary Aggregate stats for the dashboard
+ */
+export const getGetLunchStatsUrl = () => {
+  return `/api/lunches/stats`;
+};
+
+export const getLunchStats = async (
+  options?: RequestInit,
+): Promise<LunchStats> => {
+  return customFetch<LunchStats>(getGetLunchStatsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetLunchStatsQueryKey = () => {
+  return [`/api/lunches/stats`] as const;
+};
+
+export const getGetLunchStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getLunchStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getLunchStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetLunchStatsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getLunchStats>>> = ({
+    signal,
+  }) => getLunchStats({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getLunchStats>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetLunchStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getLunchStats>>
+>;
+export type GetLunchStatsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Aggregate stats for the dashboard
+ */
+
+export function useGetLunchStats<
+  TData = Awaited<ReturnType<typeof getLunchStats>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getLunchStats>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetLunchStatsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get a lunch with its participants
+ */
+export const getGetLunchUrl = (id: number) => {
+  return `/api/lunches/${id}`;
+};
+
+export const getLunch = async (
+  id: number,
+  options?: RequestInit,
+): Promise<LunchDetail> => {
+  return customFetch<LunchDetail>(getGetLunchUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetLunchQueryKey = (id: number) => {
+  return [`/api/lunches/${id}`] as const;
+};
+
+export const getGetLunchQueryOptions = <
+  TData = Awaited<ReturnType<typeof getLunch>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getLunch>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetLunchQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getLunch>>> = ({
+    signal,
+  }) => getLunch(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getLunch>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetLunchQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getLunch>>
+>;
+export type GetLunchQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a lunch with its participants
+ */
+
+export function useGetLunch<
+  TData = Awaited<ReturnType<typeof getLunch>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getLunch>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetLunchQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Cancel a lunch invitation
+ */
+export const getDeleteLunchUrl = (id: number) => {
+  return `/api/lunches/${id}`;
+};
+
+export const deleteLunch = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteLunchUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteLunchMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteLunch>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteLunch>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteLunch"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteLunch>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteLunch(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteLunchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteLunch>>
+>;
+
+export type DeleteLunchMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Cancel a lunch invitation
+ */
+export const useDeleteLunch = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteLunch>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteLunch>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteLunchMutationOptions(options));
+};
+
+/**
+ * @summary Join a lunch
+ */
+export const getJoinLunchUrl = (id: number) => {
+  return `/api/lunches/${id}/join`;
+};
+
+export const joinLunch = async (
+  id: number,
+  joinLunchInput: JoinLunchInput,
+  options?: RequestInit,
+): Promise<Participant> => {
+  return customFetch<Participant>(getJoinLunchUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(joinLunchInput),
+  });
+};
+
+export const getJoinLunchMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof joinLunch>>,
+    TError,
+    { id: number; data: BodyType<JoinLunchInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof joinLunch>>,
+  TError,
+  { id: number; data: BodyType<JoinLunchInput> },
+  TContext
+> => {
+  const mutationKey = ["joinLunch"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof joinLunch>>,
+    { id: number; data: BodyType<JoinLunchInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return joinLunch(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type JoinLunchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof joinLunch>>
+>;
+export type JoinLunchMutationBody = BodyType<JoinLunchInput>;
+export type JoinLunchMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Join a lunch
+ */
+export const useJoinLunch = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof joinLunch>>,
+    TError,
+    { id: number; data: BodyType<JoinLunchInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof joinLunch>>,
+  TError,
+  { id: number; data: BodyType<JoinLunchInput> },
+  TContext
+> => {
+  return useMutation(getJoinLunchMutationOptions(options));
+};
+
+/**
+ * @summary Leave a lunch
+ */
+export const getLeaveLunchUrl = (id: number, participantId: number) => {
+  return `/api/lunches/${id}/participants/${participantId}`;
+};
+
+export const leaveLunch = async (
+  id: number,
+  participantId: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getLeaveLunchUrl(id, participantId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getLeaveLunchMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof leaveLunch>>,
+    TError,
+    { id: number; participantId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof leaveLunch>>,
+  TError,
+  { id: number; participantId: number },
+  TContext
+> => {
+  const mutationKey = ["leaveLunch"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof leaveLunch>>,
+    { id: number; participantId: number }
+  > = (props) => {
+    const { id, participantId } = props ?? {};
+
+    return leaveLunch(id, participantId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LeaveLunchMutationResult = NonNullable<
+  Awaited<ReturnType<typeof leaveLunch>>
+>;
+
+export type LeaveLunchMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Leave a lunch
+ */
+export const useLeaveLunch = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof leaveLunch>>,
+    TError,
+    { id: number; participantId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof leaveLunch>>,
+  TError,
+  { id: number; participantId: number },
+  TContext
+> => {
+  return useMutation(getLeaveLunchMutationOptions(options));
+};

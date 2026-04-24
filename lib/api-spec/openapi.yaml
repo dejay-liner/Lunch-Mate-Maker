@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: lunches
+    description: Lunch invitations
 paths:
   /healthz:
     get:
@@ -24,6 +26,164 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /lunches:
+    get:
+      operationId: listLunches
+      tags: [lunches]
+      summary: List upcoming lunches
+      parameters:
+        - name: cuisine
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of upcoming lunches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Lunch"
+    post:
+      operationId: createLunch
+      tags: [lunches]
+      summary: Create a lunch invitation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLunchInput"
+      responses:
+        "201":
+          description: Lunch created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lunch"
+  /lunches/stats:
+    get:
+      operationId: getLunchStats
+      tags: [lunches]
+      summary: Aggregate stats for the dashboard
+      responses:
+        "200":
+          description: Lunch stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LunchStats"
+  /lunches/{id}:
+    get:
+      operationId: getLunch
+      tags: [lunches]
+      summary: Get a lunch with its participants
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lunch details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LunchDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteLunch
+      tags: [lunches]
+      summary: Cancel a lunch invitation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Lunch cancelled
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /lunches/{id}/join:
+    post:
+      operationId: joinLunch
+      tags: [lunches]
+      summary: Join a lunch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinLunchInput"
+      responses:
+        "201":
+          description: Joined the lunch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Participant"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Lunch is full
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /lunches/{id}/participants/{participantId}:
+    delete:
+      operationId: leaveLunch
+      tags: [lunches]
+      summary: Leave a lunch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: participantId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Left the lunch
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +193,196 @@ components:
           type: string
       required:
         - status
-
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    Lunch:
+      type: object
+      properties:
+        id:
+          type: integer
+        hostName:
+          type: string
+        title:
+          type: string
+        restaurant:
+          type: string
+        cuisine:
+          type: string
+        city:
+          type: string
+        address:
+          type: string
+        scheduledAt:
+          type: string
+          format: date-time
+        maxParticipants:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        participantCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - hostName
+        - title
+        - restaurant
+        - cuisine
+        - city
+        - address
+        - scheduledAt
+        - maxParticipants
+        - notes
+        - participantCount
+        - createdAt
+    Participant:
+      type: object
+      properties:
+        id:
+          type: integer
+        lunchId:
+          type: integer
+        name:
+          type: string
+        joinedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - lunchId
+        - name
+        - joinedAt
+    LunchDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        hostName:
+          type: string
+        title:
+          type: string
+        restaurant:
+          type: string
+        cuisine:
+          type: string
+        city:
+          type: string
+        address:
+          type: string
+        scheduledAt:
+          type: string
+          format: date-time
+        maxParticipants:
+          type: integer
+        notes:
+          type: ["string", "null"]
+        participantCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        participants:
+          type: array
+          items:
+            $ref: "#/components/schemas/Participant"
+      required:
+        - id
+        - hostName
+        - title
+        - restaurant
+        - cuisine
+        - city
+        - address
+        - scheduledAt
+        - maxParticipants
+        - notes
+        - participantCount
+        - createdAt
+        - participants
+    CreateLunchInput:
+      type: object
+      properties:
+        hostName:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 1
+        restaurant:
+          type: string
+          minLength: 1
+        cuisine:
+          type: string
+          minLength: 1
+        city:
+          type: string
+          minLength: 1
+        address:
+          type: string
+          minLength: 1
+        scheduledAt:
+          type: string
+          format: date-time
+        maxParticipants:
+          type: integer
+          minimum: 2
+          maximum: 20
+        notes:
+          type: ["string", "null"]
+      required:
+        - hostName
+        - title
+        - restaurant
+        - cuisine
+        - city
+        - address
+        - scheduledAt
+        - maxParticipants
+    JoinLunchInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+      required:
+        - name
+    CuisineCount:
+      type: object
+      properties:
+        cuisine:
+          type: string
+        count:
+          type: integer
+      required:
+        - cuisine
+        - count
+    LunchStats:
+      type: object
+      properties:
+        upcomingCount:
+          type: integer
+        totalParticipants:
+          type: integer
+        openSeats:
+          type: integer
+        popularCuisines:
+          type: array
+          items:
+            $ref: "#/components/schemas/CuisineCount"
+        nextLunch:
+          oneOf:
+            - $ref: "#/components/schemas/Lunch"
+            - type: "null"
+      required:
+        - upcomingCount
+        - totalParticipants
+        - openSeats
+        - popularCuisines
+        - nextLunch

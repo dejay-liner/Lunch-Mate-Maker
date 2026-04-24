@@ -8,3 +8,93 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ErrorResponse {
+  error: string;
+}
+
+export interface Lunch {
+  id: number;
+  hostName: string;
+  title: string;
+  restaurant: string;
+  cuisine: string;
+  city: string;
+  address: string;
+  scheduledAt: string;
+  maxParticipants: number;
+  /** @nullable */
+  notes: string | null;
+  participantCount: number;
+  createdAt: string;
+}
+
+export interface Participant {
+  id: number;
+  lunchId: number;
+  name: string;
+  joinedAt: string;
+}
+
+export interface LunchDetail {
+  id: number;
+  hostName: string;
+  title: string;
+  restaurant: string;
+  cuisine: string;
+  city: string;
+  address: string;
+  scheduledAt: string;
+  maxParticipants: number;
+  /** @nullable */
+  notes: string | null;
+  participantCount: number;
+  createdAt: string;
+  participants: Participant[];
+}
+
+export interface CreateLunchInput {
+  /** @minLength 1 */
+  hostName: string;
+  /** @minLength 1 */
+  title: string;
+  /** @minLength 1 */
+  restaurant: string;
+  /** @minLength 1 */
+  cuisine: string;
+  /** @minLength 1 */
+  city: string;
+  /** @minLength 1 */
+  address: string;
+  scheduledAt: string;
+  /**
+   * @minimum 2
+   * @maximum 20
+   */
+  maxParticipants: number;
+  /** @nullable */
+  notes?: string | null;
+}
+
+export interface JoinLunchInput {
+  /** @minLength 1 */
+  name: string;
+}
+
+export interface CuisineCount {
+  cuisine: string;
+  count: number;
+}
+
+export interface LunchStats {
+  upcomingCount: number;
+  totalParticipants: number;
+  openSeats: number;
+  popularCuisines: CuisineCount[];
+  nextLunch: Lunch | null;
+}
+
+export type ListLunchesParams = {
+  cuisine?: string;
+  city?: string;
+};

@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Lunch Mate"
+version = "1.0.0"
+id = "artifacts/lunch-mate"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25838
+
+[services.development]
+run = "pnpm --filter @workspace/lunch-mate run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/lunch-mate", "run", "build" ]
+publicDir = "artifacts/lunch-mate/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25838"
+BASE_PATH = "/"
